@@ -1,0 +1,28 @@
+{
+  "name": "csv-to-ics-converter",
+  "version": "1.0.0",
+  "description": "Spreadsheet to calendar converter: CSV to ICS, Excel to ICS, ICS to Excel and CSV, Google Calendar and Outlook CSV. Correct time zones, all-day and repeating events, reminders. Checks and fixes .ics files that won't import, merges calendars. Tested Python scripts report every change.",
+  "author": {
+    "name": "Lorch Labs LLC",
+    "url": "https://lorchlabs.com"
+  },
+  "homepage": "https://github.com/LorchZachery/csv-to-ics-converter",
+  "repository": "https://github.com/LorchZachery/csv-to-ics-converter",
+  "license": "MIT",
+  "keywords": [
+    "csv to ics",
+    "csv to ics converter",
+    "excel to ics",
+    "excel to calendar",
+    "ics to excel",
+    "ics to csv",
+    "import excel into google calendar",
+    "spreadsheet to calendar",
+    "import csv to outlook calendar",
+    "ics file",
+    "icalendar",
+    "google calendar import",
+    "class schedule to calendar",
+    "merge ics files"
+  ]
+}

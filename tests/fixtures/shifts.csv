@@ -1,0 +1,4 @@
+Name,Date,Shift,Time Zone,Repeat,Occurrences,Reminder
+Night shift,2027-01-04,10pm-6am,America/Chicago,weekdays,10,1 hour
+Day shift,2027-01-09,7:00-15:00,Europe/London,every other week on sat,4,
+Overseas call,2027-01-05,8:00 AM,Asia/Tokyo,,,15

@@ -1,0 +1,10 @@
+sep=;
+Name;Date;Start;End;Shift;Site;Time Zone;Hours;Notes
+José Álvarez;26/03/2027;06:00;14:00;Früh;Lisboa – Armazém;Europe/Lisbon;8,0;
+José Álvarez;27/03/2027;23:00;07:00;Noite;Lisboa – Armazém;Europe/Lisbon;7,0;cross DST
+Zoë Müller;27/03/2027;22:00;06:00;Night;London Docklands;Europe/London;7,0;clocks go forward
+Zoë Müller;29/03/2027;14:00;22:00;Late;London Docklands;Europe/London;8,0;
+François Lefèvre;28/03/2027;01:30;09:30;Nuit;Paris Bercy;CET;8,0;starts before DST change
+François Lefèvre;05/04/2027;16:00;00:00;Soir;Paris Bercy;CET;8,0;ends at midnight
+Søren Øberg;06/04/2027;08:00;16:30;Day;Paris Bercy;CET;8,5;pause 30 min
+Zoë Müller;31/10/2027;00:30;08:30;Night;London Docklands;Europe/London;9,0;clocks go back
