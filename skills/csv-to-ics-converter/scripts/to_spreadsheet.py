@@ -17,7 +17,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from icskit import (CalError, UTC, calendar_events, describe_rule, emit, expand_events, get_zone, md_table,
+from icskit import (CalError, UTC, calendar_events, free_path, describe_rule, emit, expand_events, get_zone, md_table,
                     read_calendar_file, resolve_zone_name, run, show, zone_label, zone_db_missing)
 from sheetkit import write_csv, write_xlsx
 
@@ -111,7 +111,8 @@ def main():
         else:
             d_until_eff = d_until
         wend = dt.datetime.combine(d_until_eff + dt.timedelta(days=2), dt.time(0), tzinfo=UTC)
-        items = expand_events(good, None, wend, warnings=warnings)
+        wstart = dt.datetime.combine(d_from - dt.timedelta(days=2), dt.time(0), tzinfo=UTC) if d_from else None
+        items = expand_events(good, wstart, wend, warnings=warnings)
     else:
         items = [(e, e.start, e.end) for e in good]
         overrides = sum(1 for e in good if e.recurrence_id is not None)
@@ -186,7 +187,7 @@ def main():
                          e.categories, e.status.title(), e.calendar, e.uid])
 
     base = os.path.splitext(a.inputs[0])[0]
-    out = a.output or base + {"xlsx": ".xlsx", "csv": ".csv", "google": "-google.csv", "outlook": "-outlook.csv"}[fmt]
+    out = a.output or free_path(base + {"xlsx": ".xlsx", "csv": ".csv", "google": "-google.csv", "outlook": "-outlook.csv"}[fmt])
     if os.path.abspath(out) in [os.path.abspath(i) for i in a.inputs]:
         raise CalError("Output would overwrite an input; pick another -o.")
     headers = {"google": GOOGLE, "outlook": OUTLOOK}.get(fmt, PLAIN)

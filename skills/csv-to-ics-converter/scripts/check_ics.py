@@ -18,7 +18,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from icskit import (CalError, Component, PRODID, Prop, Resolver, UTC, emit, event_times, get_zone, make_uid,
+from icskit import (CalError, Component, free_path, PRODID, Prop, Resolver, UTC, emit, event_times, get_zone, make_uid,
                     md_table, parse_rrule, parse_naive, read_calendar_file, run, serialize, stamp, unescape,
                     unsupported_parts, vtimezone_lines, parse_line, fold)
 
@@ -112,8 +112,8 @@ def check(cals, text, problems, fix=False, source=""):
                 iana = getattr(tz, "key", None)
                 if tz is None:
                     add("error", "unknown-tz", f"Time zone '{tzid}' is not a known zone and has no VTIMEZONE: "
-                        f"{len(used[tzid])} events will be placed at the wrong time. Fix it with to_spreadsheet.py "
-                        "and to_ics.py --tz.")
+                        f"{len(used[tzid])} events will be placed at the wrong time. Ask which zone it is and rerun "
+                        f"with --replace-tz \"{tzid}=America/Chicago\" (their zone).")
                 else:
                     msg = f"Time zone '{tzid}' is used but not defined (no VTIMEZONE). Google and Apple cope; " \
                           "Outlook can shift these events."
@@ -415,14 +415,14 @@ def main():
     if fix:
         if len(a.inputs) > 1:
             cal, written = merge([(p, c) for p, c, _, _ in per_file], a.drop_duplicates, findings)
-            out_path = a.output or os.path.splitext(a.inputs[0])[0] + "-merged.ics"
+            out_path = a.output or free_path(os.path.splitext(a.inputs[0])[0] + "-merged.ics")
         else:
             cals = per_file[0][1]
             cal = cals[0]
             for extra in cals[1:]:  # several VCALENDARs in one file -> one
                 cal.children += extra.children
             written = sum(1 for c in cal.children if c.name == "VEVENT")
-            out_path = a.output or os.path.splitext(a.inputs[0])[0] + "-fixed.ics"
+            out_path = a.output or free_path(os.path.splitext(a.inputs[0])[0] + "-fixed.ics")
         if os.path.abspath(out_path) in [os.path.abspath(i) for i in a.inputs]:
             raise CalError("Output would overwrite an input; pick another -o.")
         if not out_path.lower().endswith(".ics"):
