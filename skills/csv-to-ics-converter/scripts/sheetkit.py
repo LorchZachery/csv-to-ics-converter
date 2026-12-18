@@ -12,6 +12,9 @@ from icskit import UTC, CalError, decode_bytes, resolve_zone_name, get_zone, non
 
 # --------------------------------------------------------------------------- reading tables
 
+# XML 1.0 forbids C0 control characters other than tab, newline and carriage return.
+_CONTROL_CHARS = dict.fromkeys(c for c in range(32) if c not in (9, 10, 13))
+
 
 def read_csv_rows(text):
     sample = text[:20000]
@@ -131,7 +134,7 @@ def read_table(path, sheet=None):
     if data[:2] == b"PK":
         rows, sheets, picked = read_xlsx_rows(path, sheet)
         info.update(format="xlsx", sheets=sheets, sheet=picked)
-    elif ext == ".xls" or data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+    elif ext == ".xls" or data[:8] == bytes.fromhex("d0cf11e0a1b11ae1"):
         raise CalError(f"{path}: old .xls files aren't supported. Save it as .xlsx or .csv first.")
     elif ext == ".numbers":
         raise CalError(f"{path}: Numbers files aren't supported. In Numbers, File > Export To > CSV or Excel.")
@@ -1124,7 +1127,7 @@ def load_sheet(path, sheet=None, overrides=None, header_row=None, date_order="au
     si = mapping.get("summary")
     if si is not None and _share(data, si, lambda v: re.fullmatch(r"\s*[#-]?\d*(\.0)?\s*", str(v)) is not None) >= 0.6:
         title_hints.append(f"The title column '{str(headers[si]).strip()}' holds only numbers. Pick another with "
-                           "--map \"Column=summary\" or build titles with --title \"{Column} ...\".")
+                           "--map \"Column=summary\" or build titles with --title \"{Column} {Other column}\".")
     if si is not None:
         for h in duplicates:
             f, _ = _match(norm_header(h))
@@ -1172,7 +1175,7 @@ def _csv_text(v):
 
 
 def _xml(s):
-    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(s))
+    s = str(s).translate(_CONTROL_CHARS)
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 

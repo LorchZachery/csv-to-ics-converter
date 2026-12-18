@@ -11,7 +11,7 @@
     {
       "name": "csv-to-ics-converter",
       "source": "./",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Convert spreadsheets to calendar files and back with tested scripts: CSV and Excel to ICS, ICS to Excel and CSV, Google and Outlook CSV, time zones, repeating events, check and fix .ics files that won't import."
     }
   ]

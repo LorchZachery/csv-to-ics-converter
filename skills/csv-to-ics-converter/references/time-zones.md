@@ -29,4 +29,4 @@ Times are read in the zone the file names: IANA names, Windows names (Outlook an
 
 ## Windows without a time zone database
 
-Python on Windows doesn't ship the zone database. If a script says so, run `pip install tzdata` once. macOS, Linux and AI sandboxes have it.
+Python on Windows doesn't ship the zone database. If a script says so, install the `tzdata` package from PyPI once. macOS, Linux and AI sandboxes have it.

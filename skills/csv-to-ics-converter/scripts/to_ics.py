@@ -135,7 +135,7 @@ def main():
         if tz is None:
             if zone_db_missing():
                 raise CalError("This Python has no time zone database (common on Windows). Run "
-                               "'pip install tzdata' once, or use --tz with a UTC offset like -05:00.")
+                               "the tzdata package from PyPI once, or use --tz with a UTC offset like -05:00.")
             raise CalError(f"Unknown time zone '{a.tz}'. Use an IANA name like America/New_York, Europe/Berlin, "
                            "Asia/Tokyo, Australia/Sydney.")
     overrides = parse_map(a.map)

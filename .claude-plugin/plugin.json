@@ -1,6 +1,6 @@
 {
   "name": "csv-to-ics-converter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Spreadsheet to calendar converter: CSV to ICS, Excel to ICS, ICS to Excel and CSV, Google Calendar and Outlook CSV. Correct time zones, all-day and repeating events, reminders. Checks and fixes .ics files that won't import, merges calendars. Tested Python scripts report every change.",
   "author": {
     "name": "Lorch Labs LLC",
