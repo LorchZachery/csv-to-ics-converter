@@ -78,7 +78,7 @@ def main():
         tz = get_zone(iana) if iana else fixed
         if tz is None:
             if zone_db_missing():
-                raise CalError("This Python has no time zone database (common on Windows): run 'pip install tzdata'.")
+                raise CalError("This Python has no time zone database (common on Windows): install the tzdata package from PyPI.")
             raise CalError(f"Unknown time zone '{a.tz}'.")
     expand = a.expand or fmt in ("google", "outlook")
     d_from = parse_day(a.date_from, "--from") if a.date_from else None

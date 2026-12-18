@@ -1,6 +1,6 @@
 # CSV to ICS Converter: Excel to ICS, ICS to Excel, Import a Spreadsheet into Google Calendar, Outlook or iPhone
 
-An open-source **AI agent skill** that turns spreadsheets into calendar files and calendar files into spreadsheets. Give your AI assistant a `.csv`, Excel `.xlsx` or `.ics` file and ask in plain words: put this game schedule in my calendar, import this Excel list into Google Calendar, add my class schedule to my iPhone, export my Outlook calendar to Excel, why won't this .ics import?
+An open-source **AI agent skill for Claude, ChatGPT and Codex** that turns spreadsheets into calendar files and calendar files into spreadsheets. Give your AI assistant a `.csv`, Excel `.xlsx` or `.ics` file and ask in plain words: put this game schedule in my calendar, import this Excel list into Google Calendar, add my class schedule to my iPhone, export my Outlook calendar to Excel, why won't this .ics import?
 
 Getting calendar files right is fiddly: time zones, daylight saving changes, all-day events that end "the day after", repeating events, US versus European dates. A chat assistant that writes an .ics by hand gets some of it wrong, and you find out after 200 events land an hour off. This skill gives it **tested Python scripts** that read the real file, show a preview of the first events to check, and report every change they made.
 

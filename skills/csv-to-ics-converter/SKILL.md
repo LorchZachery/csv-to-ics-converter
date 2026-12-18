@@ -2,10 +2,10 @@
 name: csv-to-ics-converter
 description: Spreadsheet to calendar converter that runs tested scripts on real files instead of writing calendar code by hand. Converts CSV to ICS and Excel to ICS with correct time zones, all-day events, repeating events (weekly, MWF class days, 2nd Tuesday, repeat until) and reminders, so a game, class, shift or event schedule imports into Google Calendar, Apple Calendar on iPhone and Mac, and Outlook. Converts ICS to Excel or CSV, one row per event or per occurrence, with meeting hours totals, and writes Google Calendar and Outlook CSV. Checks and fixes .ics files that won't import or show the wrong time, and merges .ics files. Use when someone wants to convert CSV to ICS, Excel to ICS or ICS to Excel, import Excel into Google Calendar, put a spreadsheet schedule in their calendar, add a schedule to Outlook or iPhone, total meeting hours from a calendar, or asks why a calendar file won't import.
 license: MIT
-compatibility: Python 3.9+ standard library with its time zone database (macOS, Linux; on Windows run pip install tzdata once). Works offline; no account, no upload.
+compatibility: Python 3.9+ standard library with its time zone database (macOS, Linux; on Windows install the tzdata package from PyPI once). Works offline; no account, no upload.
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # CSV to ICS Converter
