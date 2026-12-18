@@ -5,6 +5,7 @@ Shared by the csv-to-ics-converter scripts. Nothing here touches the network.
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import sys
 
@@ -809,10 +810,11 @@ def _setpos(cands, setpos):
     return sorted(set(out))
 
 
-def expand_naive(start, rule, until=None, window_end=None, limit=5000, include_start=True):
+def expand_naive(start, rule, until=None, window_end=None, limit=5000, include_start=True, window_start=None):
     """Occurrence start wall-times (naive datetimes) of an RRULE, in order, dtstart first.
 
     `until` is a naive wall-time bound (inclusive). Stops at COUNT, until, window_end or limit.
+    Occurrences before `window_start` count toward COUNT but are not listed, so the limit applies inside the window.
     """
     freq = rule["FREQ"]
     interval = max(1, int(rule.get("INTERVAL", "1") or 1))
@@ -837,8 +839,10 @@ def expand_naive(start, rule, until=None, window_end=None, limit=5000, include_s
             return False
         if count is not None and produced >= count:
             return False
-        out.append(o)
         produced += 1
+        if window_start is not None and o < window_start:
+            return True
+        out.append(o)
         return len(out) < limit
 
     sd = start.date()
@@ -920,7 +924,7 @@ def expand_naive(start, rule, until=None, window_end=None, limit=5000, include_s
                     stop = True
                     break
             y += interval
-    if include_start and (not out or out[0] != start):
+    if include_start and (window_start is None or start >= window_start) and (not out or out[0] != start):
         # RFC 5545: DTSTART is always the first instance
         if until is None or start <= until:
             out.insert(0, start)
@@ -990,7 +994,14 @@ def occurrences(start, rule, exdates=(), rdates=(), window_start=None, window_en
         if isinstance(we, dt.datetime) and we.tzinfo and tz is not None:
             we = we.astimezone(tz)
         wend = we.replace(tzinfo=None) if isinstance(we, dt.datetime) else dt.datetime.combine(we, dt.time(23, 59, 59))
-    naive = expand_naive(s_naive, rule, until=until, window_end=wend, limit=limit)
+    wstart = None
+    if window_start is not None:
+        ws = window_start
+        if isinstance(ws, dt.datetime) and ws.tzinfo and tz is not None:
+            ws = ws.astimezone(tz)
+        ws = ws.replace(tzinfo=None) if isinstance(ws, dt.datetime) else dt.datetime.combine(ws, dt.time(0))
+        wstart = ws - dt.timedelta(days=1)  # slack for floating vs zoned comparisons; filtered exactly below
+    naive = expand_naive(s_naive, rule, until=until, window_end=wend, limit=limit, window_start=wstart)
     out = [n.date() if all_day else n.replace(tzinfo=tz) for n in naive]
     out = _merge_dates(out, exdates, rdates, all_day, tz)
     if window_start is not None:
@@ -1099,6 +1110,16 @@ def fmt_value(v, tz_by_name=True):
 def make_uid(*parts):
     h = hashlib.sha1("\x1f".join(str(p) for p in parts).encode("utf-8")).hexdigest()[:24]
     return f"{h}@csv-to-ics-converter"
+
+
+def free_path(path):
+    """path, or 'name (2).ext' when a file is already there: a default output name never replaces a user's file."""
+    root, ext = os.path.splitext(path)
+    n = 2
+    while os.path.exists(path):
+        path = f"{root} ({n}){ext}"
+        n += 1
+    return path
 
 
 def stamp():
@@ -1282,7 +1303,10 @@ def expand_events(events, window_start=None, window_end=None, limit=5000, warnin
                                 "can't expand; only the first occurrence is listed.")
                 out.append((e, e.start, e.end))
                 continue
-            starts = occurrences(e.start, e.rule, e.exdates, e.rdates, None, window_end, limit)
+            # start the listing at the window (less one event length, to keep overlaps), so an event that has
+            # repeated daily for years still reaches it before the limit
+            ws = window_start - (e.end - e.start) if window_start is not None else None
+            starts = occurrences(e.start, e.rule, e.exdates, e.rdates, ws, window_end, limit)
             if len(starts) >= limit:
                 capped.append(e.summary)
         dur = e.end - e.start

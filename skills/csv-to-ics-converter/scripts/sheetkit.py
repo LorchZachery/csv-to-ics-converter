@@ -58,8 +58,8 @@ def read_xlsx_rows(path, sheet=None):
         if "xl/sharedStrings.xml" in names:
             root = ET.fromstring(z.read("xl/sharedStrings.xml"))
             for si in root.findall("m:si", NS):
-                shared.append("".join(t.text or "" for t in si.iter("{%s}t" % NS["m"])
-                                      if not _in_phonetic(si, t)))
+                # plain text or rich-text runs; not <rPh> (Japanese reading hints, which would be glued on)
+                shared.append("".join(t.text or "" for t in si.findall("m:t", NS) + si.findall("m:r/m:t", NS)))
         wb = ET.fromstring(z.read("xl/workbook.xml"))
         pr = wb.find("m:workbookPr", NS)
         date1904 = pr is not None and pr.get("date1904") in ("1", "true")
@@ -119,10 +119,6 @@ def read_xlsx_rows(path, sheet=None):
             else:
                 rows.append([])
         return rows, [s.get("name") for s in sheets], pick.get("name")
-
-
-def _in_phonetic(si, t):
-    return False
 
 
 def read_table(path, sheet=None):
@@ -604,7 +600,7 @@ def parse_repeat(text, start_date):
     # monthly on the 2nd tuesday / every month on the last friday / first monday of every month
     m = re.fullmatch(r"(?:monthly|every month)(?: on)?(?: the)? (first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last) "
                      r"([a-z]+)", low) or \
-        re.fullmatch(r"(?:every )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last) ([a-z]+) of (?:each|every|the) month",
+        re.fullmatch(r"(?:every |each |on the |the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last) ([a-z]+)(?: of (?:each|every|the) month)?",
                      low)
     if m and m.group(2) in DAYWORDS:
         return {"FREQ": "MONTHLY", "BYDAY": f"{ORDINALS[m.group(1)]}{DAYWORDS[m.group(2)]}"}
@@ -666,7 +662,7 @@ def _day_list(text):
 def parse_reminder(text):
     """'15', '15 min', '1 hour', '2 days', '30m' -> minutes (int) or None."""
     s = str(text or "").strip().lower()
-    if isinstance(text, Num) and text.num is not None:
+    if isinstance(text, Num) and text.num is not None and text.num >= 0:
         return int(round(text.num))
     if s in ("", "none", "no", "false", "0 none", "off"):
         return None

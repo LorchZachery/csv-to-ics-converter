@@ -17,7 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from icskit import (CalError, PRODID, UTC, escape, fold, fmt_value, get_zone, make_uid, md_table, emit, run,
-                    resolve_zone_name, rrule_text, stamp, unsupported_parts, vtimezone_lines, describe_rule, show,
+                    resolve_zone_name, rrule_text, free_path, stamp, unsupported_parts, vtimezone_lines, describe_rule, show,
                     zone_db_missing, parse_naive)
 from sheetkit import load_sheet, parse_map, rows_to_events, FIELD_NAMES, norm_header
 
@@ -123,6 +123,8 @@ def main():
     ap.add_argument("--json", action="store_true", help="JSON report instead of markdown")
     a = ap.parse_args()
 
+    if a.reminder is not None and a.reminder < 0:
+        raise CalError("--reminder is minutes before the event; use 0 or more.")
     if a.tz and a.floating:
         raise CalError("Use --tz or --floating, not both.")
     tz = None
@@ -204,6 +206,8 @@ def main():
             out = (os.path.splitext(a.output)[0] if a.output else base) + f"-{safe_name(gname)}{suffix}.ics"
         else:
             out = (os.path.splitext(a.output)[0] if a.output else base) + f"{suffix}.ics"
+        if not a.output:
+            out = free_path(out)
         if os.path.abspath(out) == os.path.abspath(a.input):
             raise CalError("Output would overwrite the input; pick another -o.")
         text, zones = build_ics(evs, gname or name, tz, a.floating)

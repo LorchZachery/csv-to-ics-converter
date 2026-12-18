@@ -19,7 +19,7 @@ Turn spreadsheets into calendar files and calendar files into spreadsheets with 
   - **Time zone** of the times in the sheet, if they have times (`--tz America/New_York`). Never guess it from the sandbox clock. If the user already said where they are, use that zone and say so.
   - **Date order** when `info.py` says dates like 03/04/2027 are ambiguous (`--date-order mdy` for US, `dmy` for most other places).
   - **Which app** the calendar is going to (Google, Apple, Outlook), only to pick the import steps or CSV flavor.
-- **Never change the user's file.** Scripts write a new file next to the input (or `-o`). Give the user the output path.
+- **Never change the user's file.** Scripts write a new file next to the input (or `-o`), never replacing a file already there (they add " (2)"). Give the user the output path.
 - **Report every change and warning**: rows skipped and why, overnight events moved to the next day, events with no end that got the default length, times that fall in a daylight saving gap, unrecognized columns. Never summarize a warning away.
 - **Show the preview table** the script prints so the user can check a few events before importing. Catching a wrong time zone or swapped day/month there saves deleting hundreds of events later.
 - **Calendars are personal data.** Work on the files locally. Show a few example rows, not the whole schedule.
