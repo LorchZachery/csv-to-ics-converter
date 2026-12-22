@@ -5,7 +5,7 @@ license: MIT
 compatibility: Python 3.9+ standard library with its time zone database (macOS, Linux; on Windows install the tzdata package from PyPI once). Works offline; no account, no upload.
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # CSV to ICS Converter
@@ -26,7 +26,9 @@ Turn spreadsheets into calendar files and calendar files into spreadsheets with 
 
 ## Running the scripts
 
-Scripts are in `scripts/` next to this file and need only Python 3.9+. Paths are relative to this skill's folder, for example `python3 scripts/info.py ~/Downloads/schedule.xlsx`. Every script has `--help`, prints a markdown report by default and JSON with `--json`. Exit code 0 is success; 1 is bad input or arguments, and the message says what to do (for example which flag is missing).
+Scripts are in `scripts/` next to this file and need only Python 3.9+. Paths are relative to this skill's folder, for example `python3 scripts/info.py ~/Downloads/schedule.xlsx`. Every script has `--help`, prints a markdown report by default and JSON with `--json`. Exit code 0 is success; 1 is bad input or arguments, and the message says what to do (for example which flag is missing). On Windows, use `py` (or `python`) if `python3` isn't found.
+
+**The user didn't say where the file is?** Don't ask for a path. Run `info.py` with no file (or `find_files.py`, with a folder to look in another place): it lists the likely files in Downloads, Desktop and Documents, newest first, with the next command. Name the one you are about to use, so the user can say if it's the wrong one. It reads only file names and the names inside zips.
 
 Inputs: `.csv`, `.tsv`, `.txt` (comma, semicolon, tab or pipe separated, any encoding), Excel `.xlsx` (first sheet or `--sheet NAME`), and `.ics` / iCalendar from Google, Apple, Outlook, Exchange, Teams and most apps. Old `.xls` and Numbers files must be saved as .xlsx or .csv first.
 
@@ -65,7 +67,7 @@ No code execution available? Explain what the script would do and point the user
 Next: <import steps for their app from references/import-guides.md>
 ```
 
-Rules the script applies (tell the user when they matter): a date with no time is an all-day event; a time of TBD/TBA makes an all-day placeholder titled "(time TBD)"; rows marked BYE, "no game" or "no class", and note rows with no date, are left out and listed; on a repeating row, an End Date column (a term or season end) is read as the last day of the repeat; a repeating event that starts on a day its repeat skips moves to the first matching day; a weekday written next to a date that disagrees with it ("Sat 3/14/27", a Sunday) is flagged; an event with no end gets the default length in real time, also across a clock change; an all-day event's last day is inclusive in the sheet (the .ics stores the day after, as the standard requires); an end time earlier than the start time means the event ends the next day; a "Repeat until" date includes that whole day; ISO, US, European, month-name and Excel serial dates are all read; times like 9, 9am, 9:30 PM, 21:00, noon and ranges like "9-10:30am" in one cell are read. Each event gets an ID built from its title, start and location (or the sheet's ID column), so importing the same file twice doesn't double unchanged events in Google Calendar. An edited event gets a new ID, so to replace a whole schedule, suggest importing into a new calendar and deleting the old one.
+Rules the script applies (tell the user when they matter): a date with no time is an all-day event; a time of TBD/TBA makes an all-day placeholder titled "(time TBD)"; rows marked BYE, "no game" or "no class", and note rows with no date, are left out and listed; on a repeating row, an End Date column (a term or season end) is read as the last day of the repeat; a repeating event that starts on a day its repeat skips moves to the first matching day; a weekday written next to a date that disagrees with it ("Sat 3/14/27", a Sunday) is flagged; an event with no end gets the default length in real time, also across a clock change; an all-day event's last day is inclusive in the sheet (the .ics stores the day after, as the standard requires); an end time earlier than the start time means the event ends the next day; a "Repeat until" date includes that whole day; ISO, US, European, month-name and Excel serial dates are all read; dates with no year ("Jan 8", "Sat 1/8") get one from the other rows, the weekdays or the next time round, and the report says which (`--year` sets the first date's year); a Birthday column makes yearly all-day events titled "NAME's birthday"; a "Shift" column that holds times ("7a-3p", OFF) is read as the time, not the title; times like 9, 9am, 9:30 PM, 21:00, noon and ranges like "9-10:30am" in one cell are read. Each event gets an ID built from its title, start and location (or the sheet's ID column), so importing the same file twice doesn't double unchanged events in Google Calendar. An edited event gets a new ID, so to replace a whole schedule, suggest importing into a new calendar and deleting the old one.
 
 ## Calendar to spreadsheet (to_spreadsheet.py)
 

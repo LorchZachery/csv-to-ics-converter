@@ -28,7 +28,7 @@ def is_ics(path):
 
 
 def sheet_info(a):
-    rows, hi, info = load_sheet(a.input, a.sheet, parse_map(a.map), a.header_row, a.date_order)
+    rows, hi, info = load_sheet(a.input, a.sheet, parse_map(a.map), a.header_row, a.date_order, a.year)
     headers = rows[hi]
     mapping = info["mapping"]
     data_rows = [r for r in rows[hi + 1:] if any(str(x).strip() for x in r)]
@@ -156,14 +156,18 @@ def ics_info(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("input", help="spreadsheet (.csv, .tsv, .xlsx) or calendar (.ics)")
+    ap.add_argument("input", nargs="?", help="spreadsheet (.csv, .tsv, .xlsx) or calendar (.ics)")
     ap.add_argument("--sheet", help="worksheet name in an .xlsx")
     ap.add_argument("--header-row", type=int, help="row number of the column names")
     ap.add_argument("--map", action="append", metavar="COLUMN=FIELD", help="set a column's meaning (see to_ics.py)")
     ap.add_argument("--date-order", choices=["auto", "mdy", "dmy"], default="auto")
+    ap.add_argument("--year", type=int, help="year for dates written without one, like 'Jan 8'")
     ap.add_argument("--title", metavar="TEMPLATE", help="build titles from columns (see to_ics.py)")
     ap.add_argument("--json", action="store_true", help="JSON instead of markdown")
     a = ap.parse_args()
+    if not a.input:
+        import find_files
+        return find_files.main(["--json"] if a.json else [])
     if not os.path.exists(a.input):
         raise CalError(f"No such file: {a.input}")
     if is_ics(a.input):
@@ -173,4 +177,7 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     run(main)

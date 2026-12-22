@@ -244,13 +244,19 @@ def _match(n):
 
 
 def _mostly(rows, idx, fn):
-    vals = [r[idx] for r in rows if idx < len(r) and str(r[idx]).strip()][:50]
+    # "OFF" and "TBD" say nothing about what a column holds
+    vals = [r[idx] for r in rows if idx < len(r) and str(r[idx]).strip()
+            and str(r[idx]).strip().lower().strip(".") not in NO_EVENT_WORDS | TBD_WORDS][:50]
     return bool(vals) and sum(1 for v in vals if fn(v)) >= 0.8 * len(vals)
 
 
 def _share(rows, idx, fn):
     vals = [r[idx] for r in rows if idx < len(r) and str(r[idx]).strip()][:200]
     return sum(1 for v in vals if fn(v)) / len(vals) if vals else 0
+
+
+def _is_time_or_range(v):
+    return _is_time_only(v) or parse_time_range(v) is not None
 
 
 def _is_time_only(v):
@@ -291,6 +297,16 @@ def map_columns(headers, overrides=None, data_rows=None):
     for f, (r, i) in best.items():
         mapping[f] = i
     if data_rows:
+        i = mapping.get("summary")
+        if i is not None and i not in forced and "start_time" not in mapping and _mostly(data_rows, i, _is_time_or_range):
+            # a "Shift" column holding "7a-3p" is a time, not a title: use the next-best title column
+            mapping["start_time"] = i
+            rest = [(r, j) for j, n in enumerate(norm) if n and j not in mapping.values() and j not in forced
+                    and n not in IGNORED for f, r in [_match(n)] if f == "summary"]
+            if rest:
+                mapping["summary"] = min(rest)[1]
+            else:
+                del mapping["summary"]
         # "Date | Start | End" layout: Start/End hold times
         for date_f, time_f in (("start_date", "start_time"), ("end_date", "end_time")):
             i = mapping.get(date_f)
@@ -320,7 +336,7 @@ def map_columns(headers, overrides=None, data_rows=None):
             # a column of times or time ranges ("Shift: 10pm-6am") with an unhelpful name
             for j, n in enumerate(norm):
                 if j not in mapping.values() and j not in forced and n not in IGNORED and \
-                        _mostly(data_rows, j, lambda v: _is_time_only(v) or parse_time_range(v) is not None):
+                        _mostly(data_rows, j, _is_time_or_range):
                     mapping["start_time"] = j
                     break
     used = set(mapping.values()) | forced
@@ -340,6 +356,108 @@ MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", 
 MONTHS.update({"sept": 9, "january": 1, "february": 2, "march": 3, "april": 4, "june": 6, "july": 7,
                "august": 8, "september": 9, "october": 10, "november": 11, "december": 12})
 _WEEKDAY_WORDS = r"(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\.?,?\s*"
+
+
+BIRTHDAY_RE = re.compile(r"birth|\bdob\b|\bb-?day\b", re.I)
+_NO_YEAR_RE = re.compile(r"\s*(" + _WEEKDAY_WORDS + r")?(?:([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?|"
+                         r"(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\.?|(\d{1,2})/(\d{1,2}))"
+                         r"(?:,?\s+((?:at\s+)?\d{1,2}(?::\d{2}|\s*[ap]\.?m).*))?\s*", re.I)
+
+
+def _no_year(v):
+    """'Sat Jan 8' or '1/8' -> (weekday, month, day, text without the time, time text), or None. A slash date
+    is read as month/day only to put the rows in order; the real order is settled later."""
+    if isinstance(v, Num):
+        return None
+    m = _NO_YEAR_RE.fullmatch(str(v))
+    if not m:
+        return None
+    if m.group(6):
+        a, b = int(m.group(6)), int(m.group(7))
+        mon, day = (b, a) if a > 12 else (a, b)
+    else:
+        mon, day = MONTHS.get((m.group(2) or m.group(5)).lower()), int(m.group(3) or m.group(4))
+    if not mon or mon > 12 or not 1 <= day <= 31:
+        return None
+    rest = m.group(8) or ""
+    text = str(v).strip()
+    return m.group(1), mon, day, text[:len(text) - len(rest)].strip().rstrip(",") if rest else text, rest
+
+
+def add_missing_years(rows, cols, year=None, today=None, in_order=True):
+    """Write a year into dates that have none ('Jan 8', 'Sat 1/8'), in place. Returns a note, or ''.
+
+    The year is `year`, else the one other rows in the sheet use, else the one that fits the weekdays written
+    next to the dates, else the next time the first date comes round. It goes up by one after December.
+    in_order=False (birthdays): the rows are not a schedule, so every date gets this year."""
+    today = today or dt.date.today()
+    main = cols[0]
+    missing = [(r, p) for r in rows if main < len(r) for p in [_no_year(r[main])] if p]
+    others = [(r, c) for r in rows for c in cols[1:] if c < len(r) and _no_year(r[c])]
+    if not missing and not others:
+        return ""
+    cur = year if in_order else year or today.year
+    if cur is None:
+        last = turns = 0
+        for r in rows:  # count back from the first date that has a year
+            v = r[main] if main < len(r) else ""
+            p = _no_year(v)
+            try:
+                full = None if p or not str(v).strip() else parse_date_time(v, "mdy")[0]
+            except CalError:
+                full = None
+            mon = p[1] if p else full.month if full else last
+            turns += last - mon >= 6
+            last = mon
+            if full:
+                cur = full.year - turns
+                break
+    if cur is None and missing:
+        def misses(y):
+            n, last = 0, 0
+            for _, (wd, mon, day, _, _) in missing:
+                if last - mon >= 6:
+                    break  # past New Year
+                last = mon
+                if wd:
+                    try:
+                        n += dt.date(y, mon, day).strftime("%a").lower() != wd[:3].lower()
+                    except ValueError:
+                        n += 1
+            return n
+        _, mon, day, _, _ = missing[0][1]
+        try:
+            past = dt.date(today.year, mon, day) < today - dt.timedelta(days=60)
+        except ValueError:  # Feb 29
+            past = False
+        soon = today.year + 1 if past else today.year
+        cur = min((soon, soon + 1, soon - 1), key=misses) if any(p[0] for _, p in missing) else soon
+    cur = cur or today.year
+    prev, used = None, set()
+
+    def put(r, c, p, y):
+        sep = "/" if "/" in p[3] else ("-" if re.search(r"\d-[A-Za-z]", p[3]) else " ")
+        r[c] = f"{p[3]}{sep}{y}" + (f" {p[4]}" if p[4] else "")
+        used.add(y)
+
+    for r in rows:
+        if main < len(r):
+            p = _no_year(r[main])
+            if p:
+                if in_order and prev and prev - p[1] >= 6:
+                    cur += 1
+                prev = p[1]
+                put(r, main, p, cur)
+            else:
+                m = re.search(r"\b(20\d{2})\b", str(r[main])) if not isinstance(r[main], Num) else None
+                if m and year is None and in_order:
+                    cur, prev = int(m.group(1)), None
+        for c in cols[1:]:
+            q = _no_year(r[c]) if c < len(r) else None
+            if q:
+                put(r, c, q, cur + 1 if prev and prev - q[1] >= 6 else cur)
+    span = str(min(used)) if len(used) == 1 else f"{min(used)} to {max(used)}"
+    return f"Some dates have no year; read as {span}. If that is wrong, pass --year with the first date's year."
 
 
 def excel_serial(num):
@@ -753,6 +871,10 @@ def rows_to_events(rows, header_idx, mapping, opts, warnings):
     default_dur = opts.get("duration") or dt.timedelta(hours=1)
     dur_header = norm_header(headers[col("duration")]) if col("duration") is not None else ""
     zone_notes = set()
+    birthdays = bool(BIRTHDAY_RE.search(norm_header(headers[col("start_date")])))
+    no_title = ""
+    if "summary" not in mapping and col("start_time") is not None and _match(norm_header(headers[col("start_time")]))[0] == "summary":
+        no_title = str(headers[col("start_time")]).strip()  # a "Shift" column that held the times
 
     def cell(r, f):
         i = col(f)
@@ -832,7 +954,7 @@ def rows_to_events(rows, header_idx, mapping, opts, warnings):
                         raise CalError(f"can't read the end time '{et_raw}'")
                 et = t
             rep = cell(r, "repeat")
-            rrule = parse_repeat(rep, sd) if str(rep).strip() else None
+            rrule = parse_repeat(rep, sd) if str(rep).strip() else {"FREQ": "YEARLY"} if birthdays else None
             if rrule is not None and ed is not None and ed > sd and not str(cell(r, "repeat_until")).strip() \
                     and "UNTIL" not in rrule and "COUNT" not in rrule:
                 span = (ed - sd).days + 1
@@ -957,6 +1079,10 @@ def rows_to_events(rows, header_idx, mapping, opts, warnings):
                     extras.append(f"{h}: {str(r[idx]).strip()}")
             if extras:
                 ev.description = (ev.description + "\n\n" if ev.description else "") + "\n".join(extras)
+            if birthdays and ev.summary and not opts.get("title") and not BIRTHDAY_RE.search(ev.summary):
+                ev.summary += "'s birthday"
+            if not ev.summary and no_title:
+                ev.summary = no_title
             if not ev.summary:
                 ev.summary = "(no title)"
                 ev.notes.append("no title")
@@ -1087,7 +1213,7 @@ def parse_map(items):
 
 # --------------------------------------------------------------------------- one-call loading
 
-def load_sheet(path, sheet=None, overrides=None, header_row=None, date_order="auto"):
+def load_sheet(path, sheet=None, overrides=None, header_row=None, date_order="auto", year=None):
     """Read a spreadsheet and work out its layout. Returns a dict used by info.py and to_ics.py."""
     rows, info = read_table(path, sheet)
     if not any(any(str(c).strip() for c in r) for r in rows):
@@ -1102,8 +1228,22 @@ def load_sheet(path, sheet=None, overrides=None, header_row=None, date_order="au
     data = rows[hi + 1:]
     mapping, unmapped, duplicates = map_columns(headers, overrides, data)
     if "start_date" not in mapping:
+        for i, h in enumerate(headers):
+            if BIRTHDAY_RE.search(norm_header(h)) and i not in mapping.values():
+                mapping["start_date"] = i
+                unmapped = [u for u in unmapped if u != h]
+                break
+    if "start_date" not in mapping:
         raise CalError("No date column found. Columns: " + ", ".join(str(h) for h in headers if str(h).strip()) +
                        ". Name the date column with --map \"Column name=start_date\".")
+    birthdays = bool(BIRTHDAY_RE.search(norm_header(headers[mapping["start_date"]])))
+    note = add_missing_years(data, [mapping[f] for f in ("start_date", "end_date", "repeat_until") if f in mapping],
+                             year, in_order=not birthdays)
+    if note:
+        info["warnings"].append(note)
+    if birthdays and "repeat" not in mapping:
+        info["warnings"].append(f"'{str(headers[mapping['start_date']]).strip()}' holds birthdays: each one becomes an "
+                                "all-day event that repeats every year.")
     vals = []
     for f in ("start_date", "end_date", "repeat_until"):
         i = mapping.get(f)
