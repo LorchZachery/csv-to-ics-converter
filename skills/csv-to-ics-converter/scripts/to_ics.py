@@ -100,6 +100,8 @@ def main():
                     help="no time zone: each calendar shows the same clock time wherever it is")
     ap.add_argument("--date-order", choices=["auto", "mdy", "dmy"], default="auto",
                     help="how to read slash dates like 03/04/2027 (default auto: only when the data decides it)")
+    ap.add_argument("--year", type=int, help="year for dates written without one, like 'Jan 8' (default: worked out "
+                    "from the sheet, and always reported)")
     ap.add_argument("--sheet", help="worksheet name in an .xlsx (default: first sheet)")
     ap.add_argument("--header-row", type=int, help="row number of the column names (default: found automatically)")
     ap.add_argument("--map", action="append", metavar="COLUMN=FIELD",
@@ -139,7 +141,7 @@ def main():
             raise CalError(f"Unknown time zone '{a.tz}'. Use an IANA name like America/New_York, Europe/Berlin, "
                            "Asia/Tokyo, Australia/Sydney.")
     overrides = parse_map(a.map)
-    rows, hi, info = load_sheet(a.input, a.sheet, overrides, a.header_row, a.date_order)
+    rows, hi, info = load_sheet(a.input, a.sheet, overrides, a.header_row, a.date_order, a.year)
     mapping = info["mapping"]
     headers = rows[hi]
     extra = []
@@ -297,4 +299,7 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     run(main)

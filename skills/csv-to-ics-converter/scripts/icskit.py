@@ -14,7 +14,7 @@ try:
 except ImportError:  # Python < 3.9
     zoneinfo = None
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 PRODID = f"-//Lorch Labs LLC//csv-to-ics-converter {VERSION}//EN"
 UTC = dt.timezone.utc
 
